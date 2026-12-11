@@ -205,10 +205,7 @@ fi
 
 # --- the instance directory is claimed atomically ---------------------------
 
-# The `-e` test followed by `mkdir -p` is a check-then-act over a directory two
-# processes write into: `mkdir -p` succeeds against a directory the other
-# create just made, so both copies ran and both trees were published under one
-# name. The refusal is the assertion: exactly one create may win.
+# The refusal proves exactly one create claims the instance directory.
 SAME_NAME=srv-race-same
 pids=()
 for _ in 1 2; do
