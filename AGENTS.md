@@ -162,7 +162,7 @@ Every property below is gated:
    quotes), and the scan-and-record is held on
    `instances/.create.lock` for the whole create, so two harnesses creating at
    once cannot hand one block to two instances. The instance directory itself
-   is claimed by the `mkdir` that creates it, not by a test followed by one.
+   is claimed by a direct `os.mkdir` call.
    `ServerPort`, `TelnetPort` and `UserDataFolder` are
    instance-owned: `sb render-config` refuses them (exit 2), because a
    serverconfig that disagrees sends every harness at a port nothing binds.
@@ -312,8 +312,8 @@ already gone is exit 0, like `sb stop`, because teardown is re-run.
 Two harnesses on one machine are two `sb` processes, and every verb that
 touches an instance is a check-then-act over shared state: the existence test
 before the copy, the recorded port blocks the allocator scans, the `/proc` scan
-before a start or a stop. A create claims its directory with `mkdir` (never
-`mkdir -p` after a test) and allocates its port block under the create lock
+before a start or a stop. A create claims its directory with `os.mkdir` and allocates its port block
+under the create lock
 (`$SANDBOX_INSTANCES/.create.lock`). Every later verb on one instance (`up`,
 `stop`, `wipe`, `destroy`, `launch`, `launch-server`, `render-config`,
 `stage`) holds that instance's `flock`

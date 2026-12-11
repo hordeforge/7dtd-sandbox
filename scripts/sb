@@ -1207,6 +1207,18 @@ with_create_lock() { # with_create_lock <cmd...>
   ) 9>>"$CREATE_LOCK"
 }
 
+# Call mkdir(2) through Python because older uutils mkdir can report a lost race as success.
+claim_instance_dir() {
+  local inst="$1" name="$2"
+  require_python
+  mkdir -p "$INSTANCES_DIR"
+  if ! "$SB_PY" -c 'import os, sys; os.mkdir(sys.argv[1], 0o700)' "$inst" 2>/dev/null; then
+    [[ -e "$inst" ]] && die "instance '$name' already exists at $inst"
+    die "could not create $inst"
+  fi
+  restrict_instance_dir "$inst"
+}
+
 cmd_create_server() {
   # Shifted, so "$@" below is the --admin extras and not the instance name
   # itself: without this the server declared its own name as a Local admin.
@@ -1229,20 +1241,7 @@ cmd_create_server() {
     validate_admin_name "$extra"
     admins="${admins:+$admins,}$extra"
   done
-  mkdir -p "$INSTANCES_DIR"
-  # The claim itself, not a test followed by a create: two `sb create-server
-  # srv-lab` at once both passed the `-e` test above, both ran `mkdir -p`
-  # (which succeeds against a directory another create just made) and both
-  # copied a base into the same tree. `mkdir` without -p is the one allocation
-  # the filesystem makes atomic, so the loser is refused here instead of
-  # writing over the winner's half-built instance.
-  if ! mkdir "$inst" 2>/dev/null; then
-    [[ -e "$inst" ]] && die "instance '$name' already exists at $inst"
-    die "could not create $inst"
-  fi
-  # Before the copy, so nothing the body writes below is ever published under
-  # the umask.
-  restrict_instance_dir "$inst"
+  claim_instance_dir "$inst" "$name"
   # Under the create lock: the port block is allocated by scanning the other
   # instances and then recorded in instance.env, and two creates running that
   # sequence at once hand one block to two instances.
@@ -1644,19 +1643,7 @@ cmd_create() {
   assert_contract_safe_root "$inst"
   [[ -e "$inst" ]] && die "instance '$name' already exists at $inst"
   PROTON="$(detect_proton)"
-  mkdir -p "$INSTANCES_DIR"
-  # The claim, not a test followed by a create: two `sb create cli-x` at once
-  # both passed the `-e` test above, both ran `mkdir -p` against a directory
-  # the other had just made, and both copied a base and a Proton prefix into
-  # the same tree. `mkdir` without -p is the one allocation the filesystem
-  # makes atomic, so the loser is refused instead of writing over the winner.
-  if ! mkdir "$inst" 2>/dev/null; then
-    [[ -e "$inst" ]] && die "instance '$name' already exists at $inst"
-    die "could not create $inst"
-  fi
-  # Before the copy, so nothing the body writes below is ever published under
-  # the umask.
-  restrict_instance_dir "$inst"
+  claim_instance_dir "$inst" "$name"
   run_new_instance "instance '$name'" "$inst" \
     create_client_body "$inst" "$name" "$res" "$fullscreen"
   echo "created instance '$name' at $inst"
