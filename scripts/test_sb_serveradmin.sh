@@ -183,8 +183,9 @@ checks = [
     # writes rather than the ones sb writes, so every create and every bring-up
     # has to restrict it. A create that only restricted it after the copy would
     # have published the whole tree for the length of a 20 GB copy.
-    ("cmd_create", "restrict_instance_dir"),
-    ("cmd_create_server", "restrict_instance_dir"),
+    ("cmd_create", "claim_instance_dir"),
+    ("cmd_create_server", "claim_instance_dir"),
+    ("claim_instance_dir", "restrict_instance_dir"),
     ("cmd_launch", "restrict_instance_dir"),
     ("cmd_wipe", "restrict_instance_dir"),
     ("seed_sandbox_admins", "restrict_instance_dir"),
