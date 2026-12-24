@@ -292,7 +292,9 @@ def test_runtime_home_exists_and_belongs_to_that_user() -> None:
     assert env_block is not None and re.search(r"(?<![A-Z_])HOME=(\S+)", env_block.group(0)), (
         "the runtime stage must declare HOME in its ENV, so the assertion below has a path"
     )
-    home = re.search(r"(?<![A-Z_])HOME=(\S+)", runtime).group(1)
+    home_match = re.search(r"(?<![A-Z_])HOME=(\S+)", runtime)
+    assert home_match is not None
+    home = home_match.group(1)
     assert f"mkdir -p /sandbox {home}" in runtime and f"1000:1000 /sandbox {home}" in runtime, (
         f"the runtime image must create {home} and hand it to the user it runs as"
     )

@@ -74,6 +74,7 @@ MAX_RUN_CHARS = 400
 # over it so the two cases keep their own payload type instead of sharing an
 # `object` the checker cannot follow.
 Payload = TypeVar("Payload")
+Result = TypeVar("Result")
 
 # The generator's shape rolls and probabilities. Named so a document shape
 # read off a finding is a constant in this file, not a literal in a branch.
@@ -378,7 +379,15 @@ def _render_entries(entries: list[EnvEntry]) -> str:
     return "\n".join(lines)
 
 
-def portscan_case(rng: random.Random) -> tuple[str, tuple[object, ...]]:
+class PortscanPayload(NamedTuple):
+    """The staged instances, the name the scan excludes, and the ports it owes."""
+
+    entries: list[EnvEntry]
+    exclude: str
+    expected: frozenset[int]
+
+
+def portscan_case(rng: random.Random) -> tuple[str, PortscanPayload]:
     exclude = rng.choice(PORT_NAMES)
     # PORT_NAMES walked once per lap, so every directory in the tree is its own
     # entry and the excluded name can be one of them.
@@ -387,10 +396,10 @@ def portscan_case(rng: random.Random) -> tuple[str, tuple[object, ...]]:
     rng.shuffle(names)
     entries = [_instance_fragment(rng, name) for name in names]
     expected = frozenset().union(*(e.records for e in entries)) if entries else frozenset()
-    return _render_entries(entries), (entries, exclude, expected)
+    return _render_entries(entries), PortscanPayload(entries, exclude, expected)
 
 
-def check_portscan(doc: str, payload: tuple[object, ...], tmp: Path) -> None:
+def check_portscan(doc: str, payload: PortscanPayload, tmp: Path) -> None:
     """`recorded_ports` reads other instances' instance.env, none of them ours.
 
     That file is hand-editable, shared with other uids, and read while an
@@ -448,7 +457,7 @@ def check_portscan(doc: str, payload: tuple[object, ...], tmp: Path) -> None:
 
     top = sbconfig.PORT_BLOCK_BASE + sbconfig.PORT_BLOCK_COUNT * sbconfig.PORT_BLOCK_SIZE
     try:
-        port = _timed(doc, sbconfig.port_block, str(exclude), taken)
+        port = _timed(doc, sbconfig.port_block, exclude, taken)
     except ValueError as ex:
         # Exhausting the range is a refusal, not a finding, but only when the
         # range really is exhausted: giving up early loses a block a caller
@@ -466,7 +475,7 @@ def check_portscan(doc: str, payload: tuple[object, ...], tmp: Path) -> None:
     )
     _require(port not in taken, f"port_block handed out {port}, already recorded", doc)
     _require(
-        sbconfig.port_block(str(exclude), taken) == port,
+        sbconfig.port_block(exclude, taken) == port,
         "the probe is not deterministic for one name",
         doc,
     )
@@ -511,13 +520,13 @@ def _short(number: int) -> str:
     )
 
 
-def _timed(doc: str, call: Callable[..., object], *args: object, **kwargs: object) -> object:
+def _timed(doc: str, call: Callable[..., Result], *args: object, **kwargs: object) -> Result:
     start = time.perf_counter()
     result = call(*args, **kwargs)
     elapsed = time.perf_counter() - start
     _require(
         elapsed < CALL_BUDGET_S,
-        f"{call.__name__} took {elapsed:.2f}s on a {len(doc)} char document",
+        f"{getattr(call, '__name__', call)} took {elapsed:.2f}s on a {len(doc)} char document",
         doc,
     )
     return result

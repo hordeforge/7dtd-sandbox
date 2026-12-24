@@ -32,6 +32,11 @@ Nothing is deprecated ahead of removal in this repository today.
 
 ## [Unreleased]
 
+### Changed
+
+- `make check` type checks the Python scripts with `uv check` (ty 1.5.0), and
+  ruff moves to 0.17.8. CI requires `uv` for it; without `uv` a local run warns.
+
 ## [0.5.0] - 2026-10-01
 
 ### Added

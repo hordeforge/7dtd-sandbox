@@ -15,8 +15,9 @@ import sys
 import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -160,7 +161,7 @@ def test_missing_template_names_the_file(tmp: Path) -> None:
 
 
 @contextlib.contextmanager
-def _stdin(text: str) -> Iterator[None]:
+def _stdin(text: str) -> Generator[None]:
     """Swap sys.stdin for a fixed string.
 
     contextlib.redirect_stdin needs 3.10 and the module under test supports
@@ -767,17 +768,11 @@ def test_refuses_an_interpreter_below_the_declared_floor(tmp: Path) -> None:
     is only useful if the module itself enforces it instead of failing later
     inside a render.
     """
-    saved = sbconfig.sys.version_info
-    try:
-        sbconfig.sys.version_info = (
-            sbconfig.MIN_PYTHON[0],
-            sbconfig.MIN_PYTHON[1] - 1,
-            0,
-        )
-        with contextlib.redirect_stderr(io.StringIO()) as err:
-            rc = sbconfig.main(["port-block", "lab"])
-    finally:
-        sbconfig.sys.version_info = saved
+    below = (sbconfig.MIN_PYTHON[0], sbconfig.MIN_PYTHON[1] - 1, 0)
+    with mock.patch.object(sbconfig.sys, "version_info", below), contextlib.redirect_stderr(
+        io.StringIO()
+    ) as err:
+        rc = sbconfig.main(["port-block", "lab"])
     assert rc == EXIT_USAGE, f"expected a refusal ({EXIT_USAGE}), got {rc}"
     assert "needs Python" in err.getvalue(), err.getvalue()
 
@@ -1008,7 +1003,13 @@ def test_interrupted_write_leaves_no_temp_behind(tmp: Path) -> None:
     real_write = Path.write_text
     interrupted = False
 
-    def interrupt(self: Path, *args: object, **kwargs: object) -> int:
+    def interrupt(
+        self: Path,
+        data: str,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> int:
         nonlocal interrupted
         if self.name.startswith(".serverconfig.xml.tmp."):
             interrupted = True
@@ -1016,7 +1017,7 @@ def test_interrupted_write_leaves_no_temp_behind(tmp: Path) -> None:
             # exception rather than instead of it.
             real_write(self, "partial")
             raise KeyboardInterrupt
-        return real_write(self, *args, **kwargs)  # type: ignore[arg-type]
+        return real_write(self, data, encoding=encoding, errors=errors, newline=newline)
 
     Path.write_text = interrupt  # type: ignore[method-assign]
     try:

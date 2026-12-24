@@ -29,15 +29,17 @@ YAMLLINT_RC := $(ROOT)/.yamllint.yaml
 # The analyzers `check` runs, pinned to one number each, and the version home
 # for all of them. They live here rather than in the workflow because the
 # workflow is a consumer of the pin, not a second place to bump: ci.yml reads
-# these four lines (scripts/test_sb_cli.sh holds it to doing so), so a bump is
+# these five lines (scripts/test_sb_cli.sh holds it to doing so), so a bump is
 # one edit and cannot leave the two disagreeing. `check-analyzer-versions` then
-# holds the installed analyzer to the pin, because a verdict from ruff 0.17
-# that CI runs on 0.16.4 is a gate nobody can trust.
+# holds the installed analyzer to the pin, because a verdict from one ruff
+# release that CI runs on another is a gate nobody can trust.
 #
 # shellcheck-py is the distribution channel: it ships the ShellCheck 0.11.0
 # binary as a `shellcheck` script, so the version is pinned and the channel is
 # the same one ruff already comes from.
-RUFF_VERSION := 0.16.4
+RUFF_VERSION := 0.17.8
+# `uv check` downloads and runs this ty; nothing installs it separately.
+TY_VERSION := 1.5.0
 SHELLCHECK_VERSION := 0.11.0
 SHELLCHECK_PY_VERSION := 0.11.0.1
 YAMLLINT_VERSION := 1.38.0
@@ -63,8 +65,8 @@ BASE_VOLUME ?= 7dtd-base
 help:
 	@echo "Safehouse: isolated, Steam-free 7DTD client and dedicated instances."
 	@echo
-	@echo "  make check    full static verdict (bash -n, shellcheck, ruff check, ruff format, yamllint)"
-	@echo "                shellcheck and ruff must be on PATH; without one it warns and CI fails"
+	@echo "  make check    full static verdict (bash -n, shellcheck, ruff, uv check, yamllint)"
+	@echo "                shellcheck, ruff and uv must be on PATH; without one it warns and CI fails"
 	@echo "  make format   apply ruff's formatting to scripts/*.py"
 	@echo "  make test     check + every scripts/test_*.{sh,py}; no game needed"
 	@echo "  make test-one GATE=scripts/test_sb_cli.sh   one gate, for the edit loop"
@@ -81,13 +83,13 @@ help:
 	@echo "  sb help       the full instance CLI"
 
 # The whole static verdict. Bash is analyzed by shellcheck under
-# .shellcheckrc, Python by ruff under ruff.toml, the workflow definitions by
+# .shellcheckrc, Python by ruff under ruff.toml and `uv check` (ty) under ty.toml, the workflow definitions by
 # yamllint under .yamllint.yaml; `python -m compileall` stays as the check that
-# runs without any of the three installed.
+# runs without any of them installed.
 check: lint
 
-# An analyzer is only a gate if everyone runs the same one: ruff 0.17 enables
-# rules 0.16.4 does not, and the two verdicts then disagree about the same
+# An analyzer is only a gate if everyone runs the same one: a ruff release
+# enables rules the previous one does not, and the two verdicts then disagree about the same
 # tree. A mismatch is fatal in CI, where the verdict is the shipped one, and a
 # note locally, so a contributor on a distribution analyzer is told why their
 # result may differ instead of being handed a green that CI will contradict.
@@ -140,7 +142,16 @@ lint: check-analyzer-versions
 		exit 1; \
 	else \
 		echo "WARNING: ruff is not on PATH, so the Python half of this gate did not run." >&2; \
-		echo "         install the version CI pins: uv tool install ruff==0.16.4" >&2; \
+		echo "         install the version CI pins: uv tool install ruff==$(RUFF_VERSION)" >&2; \
+	fi
+	@if command -v uv >/dev/null 2>&1; then \
+		uv check --no-project --ty-version $(TY_VERSION) --preview-features check-command; \
+	elif [ -n "$${CI:-}" ]; then \
+		echo "ERROR: CI requires uv for the type check" >&2; \
+		exit 1; \
+	else \
+		echo "WARNING: uv is not on PATH, so the type check did not run." >&2; \
+		echo "         install it: https://docs.astral.sh/uv/" >&2; \
 	fi
 	@if command -v yamllint >/dev/null 2>&1; then \
 		yamllint --strict -c $(YAMLLINT_RC) $(WORKFLOWS); \
@@ -149,7 +160,7 @@ lint: check-analyzer-versions
 		exit 1; \
 	else \
 		echo "WARNING: yamllint is not on PATH, so the workflow gate did not run." >&2; \
-		echo "         install the version CI pins: uv tool install yamllint==1.38.0" >&2; \
+		echo "         install the version CI pins: uv tool install yamllint==$(YAMLLINT_VERSION)" >&2; \
 	fi
 	python3 -m compileall -q $(PYSRC)
 
