@@ -164,8 +164,8 @@ def test_missing_template_names_the_file(tmp: Path) -> None:
 def _stdin(text: str) -> Generator[None]:
     """Swap sys.stdin for a fixed string.
 
-    contextlib.redirect_stdin needs 3.10 and the module under test supports
-    3.8, so the swap is done by hand: sbconfig reads sys.stdin at call time.
+    contextlib has no redirect_stdin, so the swap is done by hand: sbconfig
+    reads sys.stdin at call time.
     """
     saved = sys.stdin
     sys.stdin = io.StringIO(text)
@@ -769,9 +769,10 @@ def test_refuses_an_interpreter_below_the_declared_floor(tmp: Path) -> None:
     inside a render.
     """
     below = (sbconfig.MIN_PYTHON[0], sbconfig.MIN_PYTHON[1] - 1, 0)
-    with mock.patch.object(sbconfig.sys, "version_info", below), contextlib.redirect_stderr(
-        io.StringIO()
-    ) as err:
+    with (
+        mock.patch.object(sbconfig.sys, "version_info", below),
+        contextlib.redirect_stderr(io.StringIO()) as err,
+    ):
         rc = sbconfig.main(["port-block", "lab"])
     assert rc == EXIT_USAGE, f"expected a refusal ({EXIT_USAGE}), got {rc}"
     assert "needs Python" in err.getvalue(), err.getvalue()

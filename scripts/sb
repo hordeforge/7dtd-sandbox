@@ -34,7 +34,7 @@ SB_CONFIG="${SB_CONFIG:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/sbconfig.p
 SB_PY="${SB_PY:-python3}"
 # Oldest interpreter sbconfig.py supports, mirrored in its MIN_PYTHON and
 # pinned equal by scripts/test_sb_cli.sh.
-SB_PY_MIN="3.8"
+SB_PY_MIN="3.11"
 
 # The instance port block, mirrored from sbconfig.py's PORT_BLOCK_*, which
 # derives the block's first port. The block is a range, not a point: the game
@@ -230,7 +230,7 @@ Standard env: SANDBOX_HOME, SANDBOX_INSTANCES, SANDBOX_BASE_GAME,
 SANDBOX_SERVER_BASE_GAME, SANDBOX_STEAMCMD, STEAM_APPID, SERVER_APPID,
 STEAM_ROOT, PROTON, GFX_API, SB_RES (default 1280x720),
 SB_FULLSCREEN (default 0=windowed), SB_CONFIG, SB_PY (default python3, needs
-3.8+), STEAMCMD_USER, 7DTD_PLAYER_NAME, STEAM_SEED_SOURCE, FASTCONNECT_DIST.
+3.11+), STEAMCMD_USER, 7DTD_PLAYER_NAME, STEAM_SEED_SOURCE, FASTCONNECT_DIST.
 
 Host: Linux, bash, and that python3 on PATH (sb doctor reports both).
 
