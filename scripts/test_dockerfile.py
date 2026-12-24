@@ -371,7 +371,7 @@ def main() -> int:
             test()
         # PERF203: each case has to be caught where it ran, or a raising one
         # abandons every case after it and the report cannot say which.
-        except AssertionError as ex:  # noqa: PERF203
+        except AssertionError as ex:
             print(f"FAIL {test.__name__}: {ex}", file=sys.stderr)
             failed += 1
         except Exception as ex:

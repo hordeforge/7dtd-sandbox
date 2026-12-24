@@ -48,7 +48,7 @@ passed to the gate, so a gate that takes options is reachable from here too. A
 `GATE` that names no file, or names a file `make test` does not run, exits 2 and
 lists the gates.
 
-Requirements: a Linux host (x86-64), `bash`, and `python3` 3.8 or newer on
+Requirements: a Linux host (x86-64), `bash`, and `python3` 3.11 or newer on
 `PATH` for `scripts/sbconfig.py` (the serverconfig renderer, admin seeder and
 port derivation all run through it; `sb doctor` reports the interpreter it
 found). The client additionally needs Proton from a Steam install, the server
@@ -264,7 +264,7 @@ properties. `7dtd-loadgen` calls it directly through `SANDBOX_ROOT`; only
 `SERVER_APPID` (294420), `STEAM_ROOT`, `PROTON`, `GFX_API`, `SB_RES`
 (windowed resolution, default `1280x720`), `SB_FULLSCREEN` (`0` default
 windowed), `SB_CONFIG` (path to `sbconfig.py`, default beside `sb`), `SB_PY`
-(interpreter for it, default `python3`, needs 3.8+),
+(interpreter for it, default `python3`, needs 3.11+),
 `STEAMCMD_USER`, `7DTD_PLAYER_NAME`, `STEAM_SEED_SOURCE` (a Steam install to
 seed the client base from, `--seed-from-steam`), `FASTCONNECT_DIST` (built
 `7dtd-fastconnect` modlet `sb run both` stages).

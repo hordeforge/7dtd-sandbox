@@ -5,11 +5,11 @@
 # Bash is covered by shellcheck (.shellcheckrc). Python was previously covered
 # by `python -m compileall`, which only proves the file parses.
 # The floor the code actually supports, not the interpreter it happens to run
-# on here: `sbconfig.py` refuses anything below MIN_PYTHON = (3, 8), and
+# on here: `sbconfig.py` refuses anything below MIN_PYTHON = (3, 11), and
 # `scripts/sb` mirrors it. A newer target lets pyupgrade suggest syntax the
 # floor cannot parse (PEP 695 type parameters, say), which is a green build
 # that ships a SyntaxError to every supported host.
-target-version = "py38"
+target-version = "py311"
 
 # The tree's own cap: the longest line in scripts/*.py is 96, so nothing here
 # is reformatted to satisfy a number chosen for the tool.

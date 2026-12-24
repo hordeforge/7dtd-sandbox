@@ -36,6 +36,10 @@ Nothing is deprecated ahead of removal in this repository today.
 
 - `make check` type checks the Python scripts with `uv check` (ty 1.5.0), and
   ruff moves to 0.17.8. CI requires `uv` for it; without `uv` a local run warns.
+- `sb` and `sbconfig.py` need Python 3.11 or newer on the host, up from 3.8,
+  and refuse an older one by version. The declared 3.8 never worked: writing a
+  config file failed below 3.10. Set `SB_PY` if the default `python3` is older.
+  Both container images ship 3.12 and are unaffected.
 
 ## [0.5.0] - 2026-10-01
 
