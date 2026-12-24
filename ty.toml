@@ -1,0 +1,4 @@
+# The type checker's configuration, read by `make check` through `uv check`.
+# The floor sbconfig.py enforces as MIN_PYTHON, as in ruff.toml.
+[environment]
+python-version = "3.8"

@@ -25,10 +25,10 @@ make test              # every gate; no game, no Proton, no steamcmd needed
 
 `make check` is the static half of that and runs in CI: `bash -n` and
 shellcheck (`.shellcheckrc`) over the shell, `ruff check` and
-`ruff format --check` (`ruff.toml`) over the Python, yamllint
+`ruff format --check` (`ruff.toml`) and `uv check` (`ty.toml`) over the Python, yamllint
 (`.yamllint.yaml`) over the workflow definitions in `.github/workflows`, and
-`python -m compileall`. All three are required rather than skipped when
-CI cannot find them, and all three are pinned: `RUFF_VERSION`,
+`python -m compileall`. All of them are required rather than skipped when
+CI cannot find them, and all are pinned: `RUFF_VERSION`, `TY_VERSION`,
 `SHELLCHECK_VERSION`, `SHELLCHECK_PY_VERSION` and `YAMLLINT_VERSION` in the
 Makefile are the version home that CI installs from, and a `make check` that
 finds a different one installed says which version it wants and how to get it.

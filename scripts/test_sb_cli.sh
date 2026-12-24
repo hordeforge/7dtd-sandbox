@@ -659,7 +659,7 @@ grep -qF "not on PATH" <<<"$no_py" \
 # those pins rather than repeating the numbers. A CI that installs a different
 # version than the Makefile names, or that falls back to the runner image's
 # preinstalled one, is a gate whose verdict nobody chose, so the workflow is
-# held to reading the pins here.
+# held to reading the pins here. ty is pinned there too, and `uv check` fetches it.
 ci_yml="$ROOT/.github/workflows/ci.yml"
 for pin in RUFF_VERSION SHELLCHECK_PY_VERSION SHELLCHECK_VERSION YAMLLINT_VERSION; do
   grep -qE "^$pin := [0-9]+\.[0-9]+" "$ROOT/Makefile" \
@@ -667,9 +667,14 @@ for pin in RUFF_VERSION SHELLCHECK_PY_VERSION SHELLCHECK_VERSION YAMLLINT_VERSIO
   grep -q "s/^$pin := /" "$ci_yml" \
     || { echo "FAIL: ci.yml does not install the pinned $pin from the Makefile" >&2; fail=1; }
 done
+grep -qE '^TY_VERSION := [0-9]+\.[0-9]+' "$ROOT/Makefile" \
+  || { echo "FAIL: the Makefile does not pin TY_VERSION" >&2; fail=1; }
+# shellcheck disable=SC2016 # a literal make variable
+grep -qF -- '--ty-version $(TY_VERSION)' "$ROOT/Makefile" \
+  || { echo "FAIL: make check does not run uv check with the pinned ty" >&2; fail=1; }
 # No version literal of its own: a bump that edits only the workflow passes
 # this gate and puts the two back out of step.
-if grep -nE '(ruff|shellcheck-py|yamllint)==[0-9]' "$ci_yml"; then
+if grep -nE '(ruff|ty|shellcheck-py|yamllint)==[0-9]' "$ci_yml"; then
   echo "FAIL: ci.yml carries a literal analyzer version rather than the Makefile pin" >&2
   fail=1
 fi

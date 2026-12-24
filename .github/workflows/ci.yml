@@ -63,7 +63,7 @@ jobs:
 
       # Through make, never an inline copy, so CI cannot drift from dev
       # (REPOSITORY_STANDARDS.md section 5). `check` is the static verdict
-      # (bash -n, shellcheck, ruff check, ruff format --check, python
+      # (bash -n, shellcheck, ruff, uv check, yamllint, python
       # compile); `test` adds every scripts/test_*.sh and
       # scripts/test_*.py.
       #

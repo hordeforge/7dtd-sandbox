@@ -81,7 +81,7 @@ USERS_CLOSER = "</users>"
 # Server port blocks: ServerPort (game, UDP+TCP), +1 telnet, +2..+4 spare (the
 # dedicated opens a few ephemeral ports around ServerPort, and loadgen bots
 # join on ServerPort+2).
-PORT_BLOCK_BASE = 27100
+PORT_BLOCK_BASE: int = 27100
 PORT_BLOCK_SIZE = 5
 PORT_BLOCK_COUNT = 100
 # Highest TCP/UDP port. The block is a range the server binds in full, so the
